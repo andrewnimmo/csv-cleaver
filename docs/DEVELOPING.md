@@ -393,6 +393,14 @@ To build locally for this machine only:
 bb package
 ```
 
+The task builds the copy of the repository its `bb.edn` belongs to, whatever
+folder it is started in: `bb --config /path/to/copy/bb.edn package` builds
+that copy, and the installer goes to that copy's `dist`. The build leaves
+everything else in `dist` alone, since installers of earlier versions are kept
+there, and removes at most the file it is about to write. On macOS it fails
+if the image is not there afterwards. It still deletes `target` first, as
+`bb uber` does.
+
 ---
 
 ## Things worth knowing before you change something

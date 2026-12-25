@@ -765,4 +765,126 @@
   :file      "bb.edn"
   :find      "code (test-home/run root)]"
   :replace   "code (do (test-home/run root) 0)]"
-  :namespace "csv-cleaver.test-home-test"}]
+  :namespace "csv-cleaver.test-home-test"}
+
+ ;; `bb package` from any folder, and a dist folder no build empties.
+
+ {:label     "the package task names its script without the root"
+  :file      "dev/package_task.clj"
+  :find      "(str (io/file root \"package\" (script-name os-name)))"
+  :replace   "(str (io/file \"package\" (script-name os-name)))"
+  :namespace "csv-cleaver.package-task-test"}
+
+ {:label     "the package task builds in the working directory, not the root it was given"
+  :file      "dev/package_task.clj"
+  :find      "(runner root [script])"
+  :replace   "(runner \".\" [script])"
+  :namespace "csv-cleaver.package-task-test"}
+
+ {:label     "the package task accepts a root that is not a full path"
+  :file      "dev/package_task.clj"
+  :find      "(not (.isAbsolute (io/file root)))"
+  :replace   "false"
+  :namespace "csv-cleaver.package-task-test"}
+
+ {:label     "the package task starts a build where there is no build script"
+  :file      "dev/package_task.clj"
+  :find      "(not (.isFile (io/file script)))"
+  :replace   "false"
+  :namespace "csv-cleaver.package-task-test"}
+
+ {:label     "the package task reports a failed build as a pass"
+  :file      "dev/package_task.clj"
+  :find      "(runner root [script])"
+  :replace   "(do (runner root [script]) 0)"
+  :namespace "csv-cleaver.package-task-test"}
+
+ {:label     "the package task picks the Linux script on a Mac"
+  :file      "dev/package_task.clj"
+  :find      "\"build-mac.sh\" \"build-linux.sh\")"
+  :replace   "\"build-linux.sh\" \"build-mac.sh\")"
+  :namespace "csv-cleaver.package-task-test"}
+
+ {:label     "the real build process is started wherever this one happens to be"
+  :file      "dev/package_task.clj"
+  :find      "    (.directory pb (File. ^String dir))\n"
+  :replace   ""
+  :namespace "csv-cleaver.package-task-test"}
+
+ {:label     "the real build process's status is dropped"
+  :file      "dev/package_task.clj"
+  :find      "(.waitFor (.start pb))"
+  :replace   "(do (.waitFor (.start pb)) 0)"
+  :namespace "csv-cleaver.package-task-test"}
+
+ {:label     "the package task builds from the working directory again"
+  :file      "bb.edn"
+  :find      "code (package-task/run root)]"
+  :replace   "code (package-task/run \".\")]"
+  :namespace "csv-cleaver.package-task-test"}
+
+ {:label     "the package task drops the build's status"
+  :file      "bb.edn"
+  :find      "code (package-task/run root)]"
+  :replace   "code (do (package-task/run root) 0)]"
+  :namespace "csv-cleaver.package-task-test"}
+
+ {:label     "the macOS build empties dist again"
+  :file      "package/build-mac.sh"
+  :find      "rm -rf \"$STAGE_DIR\""
+  :replace   "rm -rf \"$DIST_DIR\" \"$STAGE_DIR\""
+  :namespace "csv-cleaver.package-task-test"}
+
+ {:label     "the macOS build writes its installers to another folder"
+  :file      "package/build-mac.sh"
+  :find      "DIST_DIR=\"dist\""
+  :replace   "DIST_DIR=\"out\""
+  :namespace "csv-cleaver.package-task-test"}
+
+ {:label     "the macOS build removes its image with a folder-wide delete"
+  :file      "package/build-mac.sh"
+  :find      "rm -f \"$DMG\""
+  :replace   "rm -rf \"$DMG\""
+  :namespace "csv-cleaver.package-task-test"}
+
+ {:label     "the macOS build's image variable names the whole dist folder"
+  :file      "package/build-mac.sh"
+  :find      "DMG=\"$DIST_DIR/$APP_NAME-$APP_VERSION.dmg\""
+  :replace   "DMG=\"$DIST_DIR\""
+  :namespace "csv-cleaver.package-task-test"}
+
+ {:label     "the macOS build no longer removes the old image of this version first"
+  :file      "package/build-mac.sh"
+  :find      "rm -f \"$DMG\"\n\necho \"==> jpackage (dmg)\""
+  :replace   "echo \"==> jpackage (dmg)\""
+  :namespace "csv-cleaver.package-task-test"}
+
+ {:label     "the macOS build no longer looks for the image it wrote"
+  :file      "package/build-mac.sh"
+  :find      "if [ ! -f \"$DMG\" ]; then\n  echo \"!!! jpackage finished without writing $DMG\" >&2\n  exit 1\nfi\n\n"
+  :replace   ""
+  :namespace "csv-cleaver.package-task-test"}
+
+ {:label     "a missing image no longer fails the macOS build"
+  :file      "package/build-mac.sh"
+  :find      "finished without writing $DMG\" >&2\n  exit 1\n"
+  :replace   "finished without writing $DMG\" >&2\n"
+  :namespace "csv-cleaver.package-task-test"}
+
+ {:label     "the Linux build empties dist again"
+  :file      "package/build-linux.sh"
+  :find      "rm -rf \"$STAGE_DIR\" \"$APP_DIR\""
+  :replace   "rm -rf \"$DIST_DIR\" \"$STAGE_DIR\" \"$APP_DIR\""
+  :namespace "csv-cleaver.package-task-test"}
+
+ {:label     "the Windows build empties dist again"
+  :file      "package/build-windows.bat"
+  :find      "if exist \"%STAGE_DIR%\" rmdir /s /q \"%STAGE_DIR%\""
+  :replace   "if exist \"%DIST_DIR%\" rmdir /s /q \"%DIST_DIR%\""
+  :namespace "csv-cleaver.package-task-test"}
+
+ {:label     "the Windows build's mkdir fails when dist is already there"
+  :file      "package/build-windows.bat"
+  :find      "if not exist \"%DIST_DIR%\" mkdir \"%DIST_DIR%\""
+  :replace   "mkdir \"%DIST_DIR%\""
+  :namespace "csv-cleaver.package-task-test"}]

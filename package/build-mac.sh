@@ -26,7 +26,10 @@ echo "==> Building uberjar"
 clojure -T:build uber
 
 echo "==> Staging"
-rm -rf "$DIST_DIR" "$STAGE_DIR"
+# Not dist: finished installers are kept there, earlier versions among them,
+# and this script used to delete them all on every build. The folder is made
+# if it is missing and otherwise left as it is.
+rm -rf "$STAGE_DIR"
 mkdir -p "$DIST_DIR" "$STAGE_DIR"
 cp target/csv-cleaver-*.jar "$STAGE_DIR/"
 # The licence, the copyright notice and the third-party attributions travel
@@ -123,6 +126,14 @@ if ! "$APP/Contents/MacOS/$APP_NAME" --version >/dev/null 2>&1; then
 fi
 echo "==> It starts: $("$APP/Contents/MacOS/$APP_NAME" --version)"
 
+# ── The disk image ──────────────────────────────────────────────────────────
+#
+# Nothing in dist is this script's to delete except the one file it is about
+# to write. That one goes first: if jpackage then wrote nothing, or wrote under
+# another name, yesterday's image must not be left standing as today's.
+DMG="$DIST_DIR/$APP_NAME-$APP_VERSION.dmg"
+rm -f "$DMG"
+
 echo "==> jpackage (dmg)"
 # --license-file here and not on the app image above: jpackage refuses the
 # option for type app-image, and it is the disk image that greets the user
@@ -136,6 +147,11 @@ jpackage \
   --mac-package-identifier "$BUNDLE_ID" \
   ${SIGN_OPT[@]+"${SIGN_OPT[@]}"} \
   --dest "$DIST_DIR"
+
+if [ ! -f "$DMG" ]; then
+  echo "!!! jpackage finished without writing $DMG" >&2
+  exit 1
+fi
 
 echo "==> Done"
 ls -la "$DIST_DIR"
