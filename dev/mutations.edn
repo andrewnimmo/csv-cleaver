@@ -4,6 +4,10 @@
 ;; are run, and the source is put back. A mutation that no test notices is
 ;; reported as MISSED and fails the task.
 ;;
+;; An entry may name a :task in place of a :namespace. That is for a defect no
+;; test can see, because its harm is done as the test process ends: the bb
+;; task is run instead, and it must fail.
+;;
 ;; This exists because a test that has never been seen to fail has not been
 ;; shown to test anything. Two real examples, both found by running this:
 ;;
@@ -510,8 +514,8 @@
 
  {:label     "the gate no longer runs the advisory scan"
   :file      "bb.edn"
-  :find      "docs-check sec test test-tr audit]"
-  :replace   "docs-check test test-tr audit]"
+  :find      "docs-check sec test-home test test-tr audit]"
+  :replace   "docs-check test-home test test-tr audit]"
   :namespace "csv-cleaver.sec-test"}
 
  {:label     "the sec task drops the scan's exit status"
@@ -638,4 +642,127 @@
   :file      "src/csv_cleaver/app.clj"
   :find      "(save-session!)\n  (Platform/runLater"
   :replace   "(Platform/runLater"
-  :namespace "csv-cleaver.fx-smoke-test"}]
+  :namespace "csv-cleaver.fx-smoke-test"}
+
+ {:label     "the shutdown hook is made but never handed to the JVM"
+  :file      "src/csv_cleaver/app.clj"
+  :find      "    (add-shutdown-hook!\n     (Thread. ^Runnable"
+  :replace   "    (identity\n     (Thread. ^Runnable"
+  :namespace "csv-cleaver.app-test"}
+
+ {:label     "the shutdown hook runs and saves nothing"
+  :file      "src/csv_cleaver/app.clj"
+  :find      "          (prefs/save-prefs! (session-settings @*state nil))"
+  :replace   "          nil"
+  :namespace "csv-cleaver.app-test"}
+
+ {:label     "the shutdown hook saves the starting settings, not the session's"
+  :file      "src/csv_cleaver/app.clj"
+  :find      "(session-settings @*state nil)"
+  :replace   "(session-settings state/initial nil)"
+  :namespace "csv-cleaver.app-test"}
+
+ {:label     "handing a hook to the JVM does nothing, so no session is saved on Glass Quit"
+  :file      "src/csv_cleaver/app.clj"
+  :find      "(fn [^Thread hook] (.addShutdownHook (Runtime/getRuntime) hook))"
+  :replace   "(fn [^Thread _hook] nil)"
+  :namespace "csv-cleaver.app-test"}
+
+ ;; Judged by a task, not by a test namespace: under this defect every test
+ ;; passes, and the harm is done as the test process ends. `bb test-home` runs
+ ;; the suite in a scratch home, so the settings it loses are seeded ones.
+ {:label     "a test registers the application's real shutdown hook, and the run rewrites the settings of whoever ran it"
+  :file      "test/csv_cleaver/app_test.clj"
+  :find      "app/add-shutdown-hook! (fn [hook] (swap! hooks conj hook))"
+  :replace   "app/add-shutdown-hook! (fn [^Thread hook] (swap! hooks conj hook) (.addShutdownHook (Runtime/getRuntime) hook))"
+  :task      "test-home"}
+
+ {:label     "the settings guard's suite runs in the real home"
+  :file      "dev/test_home.clj"
+  :find      "[\"clojure\" (str \"-J-Duser.home=\" home) \"-M:test\"]"
+  :replace   "[\"clojure\" \"-M:test\"]"
+  :namespace "csv-cleaver.test-home-test"}
+
+ {:label     "the settings guard leaves Windows reading its place from the real %APPDATA%"
+  :file      "dev/test_home.clj"
+  :find      "{\"APPDATA\"         (str (io/file home \"AppData\" \"Roaming\"))\n   \"XDG_CONFIG_HOME\""
+  :replace   "{\"XDG_CONFIG_HOME\""
+  :namespace "csv-cleaver.test-home-test"}
+
+ {:label     "the settings guard leaves Linux reading its place from the real $XDG_CONFIG_HOME"
+  :file      "dev/test_home.clj"
+  :find      "\n   \"XDG_CONFIG_HOME\" (str (io/file home \".config\"))}"
+  :replace   "}"
+  :namespace "csv-cleaver.test-home-test"}
+
+ {:label     "the settings guard does not watch the Windows place"
+  :file      "dev/test_home.clj"
+  :find      "   (io/file home \"AppData\" \"Roaming\" \"CSV Cleaver\" \"settings.edn\")\n"
+  :replace   ""
+  :namespace "csv-cleaver.test-home-test"}
+
+ {:label     "the settings guard does not watch the Linux place"
+  :file      "dev/test_home.clj"
+  :find      "\n   (io/file home \".config\" \"csv-cleaver\" \"settings.edn\")]"
+  :replace   "]"
+  :namespace "csv-cleaver.test-home-test"}
+
+ {:label     "a rewritten settings file counts as left alone"
+  :file      "dev/test_home.clj"
+  :find      "(not (and (.isFile place) (= seeded (slurp place))))"
+  :replace   "(not (.isFile place))"
+  :namespace "csv-cleaver.test-home-test"}
+
+ {:label     "a settings file that is gone counts as left alone"
+  :file      "dev/test_home.clj"
+  :find      ":when (not (and (.isFile place) (= seeded (slurp place))))"
+  :replace   ":when (and (.isFile place) (not= seeded (slurp place)))"
+  :namespace "csv-cleaver.test-home-test"}
+
+ {:label     "the settings guard's verdict is dropped when every test passed"
+  :file      "dev/test_home.clj"
+  :find      "(if (zero? exit) settings-written exit))"
+  :replace   "exit)"
+  :namespace "csv-cleaver.test-home-test"}
+
+ {:label     "the settings guard reports a failing suite as a pass"
+  :file      "dev/test_home.clj"
+  :find      "the seeded settings were left alone\"))\n             exit)"
+  :replace   "the seeded settings were left alone\"))\n             0)"
+  :namespace "csv-cleaver.test-home-test"}
+
+ {:label     "what an earlier run left in the scratch home decides the next run"
+  :file      "dev/test_home.clj"
+  :find      "    (spit place seeded)))"
+  :replace   "    (when-not (.isFile place) (spit place seeded))))"
+  :namespace "csv-cleaver.test-home-test"}
+
+ {:label     "the settings guard's suite runs in the working directory, not the root it was given"
+  :file      "dev/test_home.clj"
+  :find      "(runner root (environment home) (suite-command home))"
+  :replace   "(runner \".\" (environment home) (suite-command home))"
+  :namespace "csv-cleaver.test-home-test"}
+
+ {:label     "the settings guard's test process is not given the two variables"
+  :file      "dev/test_home.clj"
+  :find      "exit  (runner root (environment home) (suite-command home))"
+  :replace   "exit  (runner root {} (suite-command home))"
+  :namespace "csv-cleaver.test-home-test"}
+
+ {:label     "the gate no longer runs the settings guard"
+  :file      "bb.edn"
+  :find      "sec test-home test test-tr audit]"
+  :replace   "sec test test-tr audit]"
+  :namespace "csv-cleaver.test-home-test"}
+
+ {:label     "the settings guard runs after the test runs that use the real home"
+  :file      "bb.edn"
+  :find      "sec test-home test test-tr audit]}"
+  :replace   "sec test test-tr test-home audit]}"
+  :namespace "csv-cleaver.test-home-test"}
+
+ {:label     "the test-home task drops the guard's verdict"
+  :file      "bb.edn"
+  :find      "code (test-home/run root)]"
+  :replace   "code (do (test-home/run root) 0)]"
+  :namespace "csv-cleaver.test-home-test"}]

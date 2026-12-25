@@ -550,10 +550,32 @@
             never touch our close handlers. The shutdown hook saves from
             state, which the geometry tracker keeps current — so the hook must
             be installed, and session-settings must prefer tracked geometry
-            when there is no stage left to ask."
-    (is (true? (app/install-shutdown-save!)) "the first install registers")
-    (is (nil? (app/install-shutdown-save!))
-        "idempotent: a second window must not mean a second save")
+            when there is no stage left to ask.
+
+            The hook is taken here, never registered. Registered, it fires as
+            the test run ends and saves this test's state over the settings of
+            whoever ran the tests (seen 2026-12-25). Run by hand instead, it
+            must save what the session holds at that moment."
+    (let [hooks (atom [])
+          saved (atom [])]
+      (with-redefs [app/add-shutdown-hook! (fn [hook] (swap! hooks conj hook))
+                    prefs/save-prefs!      (fn [settings] (swap! saved conj settings) true)]
+        (is (true? (app/install-shutdown-save!)) "the first install registers")
+        (is (nil? (app/install-shutdown-save!))
+            "idempotent: a second window must not mean a second save")
+        (is (= 1 (count @hooks)) "one hook, handed over through the var")
+        (is (= [] @saved) "installing saves nothing")
+        (reset! app/*state
+                (-> state/initial
+                    (assoc :theme :dark)
+                    (state/apply-event {:event/type ::state/window-moved
+                                        :window {:x 7.0 :y 8.0 :width 900.0 :height 600.0}})))
+        (when-let [^Thread hook (first @hooks)]
+          (.run hook))
+        (is (= 1 (count @saved)) "run, the hook saves once")
+        (is (= :dark (:theme (first @saved))) "what the user chose")
+        (is (= {:x 7.0 :y 8.0 :width 900.0 :height 600.0} (:window (first @saved)))
+            "and where the window was, from the tracked geometry")))
     (let [moved (state/apply-event state/initial
                                    {:event/type ::state/window-moved
                                     :window {:x 7.0 :y 8.0 :width 900.0 :height 600.0}})]
@@ -561,3 +583,12 @@
              (:window (app/session-settings moved nil)))
           "tracked geometry is what gets saved when no stage can be asked"))))
 
+(deftest the-hook-really-reaches-the-jvm
+  (testing "the one line the test above stands in for: handed a thread, the
+            real add-shutdown-hook! registers it with the JVM. Shown with a
+            thread that does nothing, taken out again at once:
+            Runtime.removeShutdownHook answers true only for a hook that was
+            registered."
+    (let [idle (Thread. ^Runnable (fn [] nil) "csv-cleaver-test-idle-hook")]
+      (app/add-shutdown-hook! idle)
+      (is (true? (.removeShutdownHook (Runtime/getRuntime) idle))))))

@@ -18,7 +18,8 @@
              [clojure.pprint :as pprint]
              [clojure.string :as str]
              [docs-check]
-             [sec])
+             [sec]
+             [test-home])
 
   :init
   (do
@@ -80,7 +81,7 @@
                                   (fs/delete-if-exists (fs/file "target/mutate.lock")))))
      (let [results
            (doall
-            (for [{:keys [label file find replace namespace]} mutations]
+            (for [{:keys [label file find replace namespace task]} mutations]
               (let [original (slurp file)]
                 (if-not (str/includes? original find)
                   (do (println "STALE   " label) [:stale label])
@@ -89,7 +90,13 @@
                     (spit file (str/replace-first original find replace))
                     (let [{:keys [out err exit]}
                           (shell {:out :string :err :string :continue true}
-                                 (str "clojure -M:test --namespace " namespace))
+                                 ;; A defect is judged by the tests that claim
+                                 ;; to guard it. One that does its harm as the
+                                 ;; test process ends, after every test has
+                                 ;; passed, names a task to judge it instead.
+                                 (if task
+                                   (str "bb " task)
+                                   (str "clojure -M:test --namespace " namespace)))
                           noticed (or (not (zero? exit))
                                       (not (str/includes? (str out err)
                                                           "0 failures, 0 errors")))]
@@ -147,6 +154,15 @@
   test-tr
   {:doc  "The whole suite under the Turkish locale — the canonical adversary for anything that quietly reads the machine's locale."
    :task (clj "-J-Duser.language=tr" "-J-Duser.country=TR" "-M:test")}
+
+  test-home
+  {:doc  "The whole suite in a scratch home folder (target/test-home) that holds seeded settings files; fails when the test run changes one. Keeps test runs off your own settings. See dev/test_home.clj."
+   ;; The root is the folder this file lives in, never the working directory.
+   ;; A pass returns quietly rather than exiting, so that `bb check` carries on
+   ;; to the tasks after it.
+   :task (let [root (str (fs/parent (fs/absolutize (System/getProperty "babashka.config"))))
+               code (test-home/run root)]
+           (when-not (zero? code) (System/exit code)))}
 
   audit
   {:doc  "Check dependencies against the NIST vulnerability database."
@@ -225,8 +241,10 @@
    :task (load-file "dev/site.clj")}
 
   check
-  {:doc     "Everything CI runs: format, lint, locale lint, docs check, advisory scan, tests (plain and under tr_TR), vulnerabilities."
-   :depends [format:check lint locale-lint docs-check sec test test-tr audit]}
+  {:doc     "Everything CI runs: format, lint, locale lint, docs check, advisory scan, tests (plain and under tr_TR), vulnerabilities. And one thing CI does not: before those tests, the suite in a scratch home (test-home)."
+   ;; test-home comes before test and test-tr, which run in the home of
+   ;; whoever runs the gate: a test that writes settings stops it here.
+   :depends [format:check lint locale-lint docs-check sec test-home test test-tr audit]}
 
   clean
   {:doc  "Remove build output."
