@@ -37,6 +37,10 @@ jobs:
           cli: latest
           bb: latest
 
+      # A key of this job's own, as every job has. A cache is written once, by
+      # the first job to finish, and is never added to: when the jobs shared a
+      # key, the cache that was kept held neither the advisory scanner nor the
+      # coverage tooling, and those were downloaded again on every run.
       - name: Cache dependencies
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -44,8 +48,8 @@ jobs:
             ~/.m2/repository
             ~/.gitlibs
             .cpcache
-          key: ${{ runner.os }}-deps-${{ hashFiles('deps.edn') }}
-          restore-keys: ${{ runner.os }}-deps-
+          key: ${{ runner.os }}-test-deps-${{ hashFiles('deps.edn') }}
+          restore-keys: ${{ runner.os }}-test-deps-
 
       - name: Check formatting
         run: bb format:check
@@ -124,8 +128,8 @@ jobs:
             ~/.m2/repository
             ~/.gitlibs
             .cpcache
-          key: ${{ runner.os }}-deps-${{ hashFiles('deps.edn') }}
-          restore-keys: ${{ runner.os }}-deps-
+          key: ${{ runner.os }}-coverage-deps-${{ hashFiles('deps.edn') }}
+          restore-keys: ${{ runner.os }}-coverage-deps-
 
       - name: Coverage
         run: xvfb-run -a clojure -M:coverage
@@ -161,8 +165,8 @@ jobs:
             ~/.m2/repository
             ~/.gitlibs
             .cpcache
-          key: ${{ runner.os }}-deps-${{ hashFiles('deps.edn') }}
-          restore-keys: ${{ runner.os }}-deps-
+          key: ${{ runner.os }}-screens-deps-${{ hashFiles('deps.edn') }}
+          restore-keys: ${{ runner.os }}-screens-deps-
 
       # Renders every screen in both themes, so a change to the interface can be
       # reviewed by looking at it rather than by reading the diff.

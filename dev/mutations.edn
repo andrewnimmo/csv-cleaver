@@ -578,4 +578,28 @@
   :file      "src/csv_cleaver/app.clj"
   :find      "(if (instance? Error t)"
   :replace   "(if false"
-  :namespace "csv-cleaver.app-test"}]
+  :namespace "csv-cleaver.app-test"}
+
+ {:label     "the Coverage job goes back to the key every job once shared"
+  :file      ".github/workflows/ci.yml"
+  :find      "key: ${{ runner.os }}-coverage-deps-"
+  :replace   "key: ${{ runner.os }}-deps-"
+  :namespace "csv-cleaver.workflows-test"}
+
+ {:label     "the Screenshots job saves under the test job's key and lists no restore prefix"
+  :file      ".github/workflows/ci.yml"
+  :find      "key: ${{ runner.os }}-screens-deps-${{ hashFiles('deps.edn') }}\n          restore-keys: ${{ runner.os }}-screens-deps-"
+  :replace   "key: ${{ runner.os }}-test-deps-${{ hashFiles('deps.edn') }}"
+  :namespace "csv-cleaver.workflows-test"}
+
+ {:label     "a job looks for an earlier cache under a prefix its own key does not start with"
+  :file      ".github/workflows/ci.yml"
+  :find      "restore-keys: ${{ runner.os }}-coverage-deps-"
+  :replace   "restore-keys: ${{ runner.os }}-cover-deps-"
+  :namespace "csv-cleaver.workflows-test"}
+
+ {:label     "a job looks for an earlier cache under a prefix every job's key starts with"
+  :file      ".github/workflows/ci.yml"
+  :find      "restore-keys: ${{ runner.os }}-test-deps-"
+  :replace   "restore-keys: ${{ runner.os }}-"
+  :namespace "csv-cleaver.workflows-test"}]

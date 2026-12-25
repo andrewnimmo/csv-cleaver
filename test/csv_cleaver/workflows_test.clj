@@ -12,7 +12,10 @@
    This does not ask GitHub whether a SHA really is the release its comment
    names: that needs the network, and is checked when a pin is written. What is
    checked here is the form, on every `uses:` line of every workflow, so that a
-   tag cannot come back unnoticed in a new workflow, a new step or a hand edit."
+   tag cannot come back unnoticed in a new workflow, a new step or a hand edit.
+
+   The dependency caches are checked the same way: every job that caches saves
+   under a key of its own."
   (:require
    [clojure.java.io :as io]
    [clojure.string :as str]
@@ -59,3 +62,114 @@
         (is (re-matches pinned-uses line)
             (str where " must read `uses: owner/repo@<40-digit commit SHA> # v1.2.3`,"
                  " not a tag or a branch: " (str/trim line)))))))
+
+;; ── Dependency caches ───────────────────────────────────────────────────────
+;;
+;; Read line by line, as the pins are: a job is a name indented by two spaces
+;; under `jobs:`, a step begins at a dash, and a cache step is one that uses
+;; the cache action. A key or a prefix written in a form this does not read
+;; fails the check below instead of passing it unseen.
+
+(defn- code
+  "A line without its comment."
+  [line]
+  (first (str/split line #"#" 2)))
+
+(defn- indent
+  [line]
+  (count (re-find #"^\s*" line)))
+
+(defn- spaceless
+  "Text with its spaces taken out, so that `${{ runner.os }}` and
+   `${{runner.os}}` are the same expression."
+  [text]
+  (str/replace text #"\s+" ""))
+
+(defn- jobs-of
+  "The jobs of a workflow, in order, each with its lines."
+  [^java.io.File file]
+  (:jobs
+   (reduce (fn [{:keys [inside? jobs] :as acc} line]
+             (let [job (second (re-matches #"  ([A-Za-z0-9_-]+):\s*" line))]
+               (cond
+                 (re-matches #"jobs:\s*" line)   (assoc acc :inside? true)
+                 (re-matches #"[A-Za-z].*" line) (assoc acc :inside? false)
+                 (not inside?)                   acc
+                 job                             (update acc :jobs conj {:job job :lines []})
+                 (seq jobs)                      (update-in acc [:jobs (dec (count jobs)) :lines] conj line)
+                 :else                           acc)))
+           {:inside? false :jobs []}
+           (str/split-lines (slurp file)))))
+
+(defn- steps-of
+  "A job's steps, each with its lines."
+  [lines]
+  (reduce (fn [steps line]
+            (cond
+              (re-matches #"\s+- .*" line) (conj steps [line])
+              (seq steps)                  (update steps (dec (count steps)) conj line)
+              :else                        steps))
+          []
+          lines))
+
+(defn- restore-prefixes
+  "What a cache step lists under `restore-keys`, one prefix per entry: on the
+   same line, or on the more deeply indented lines that follow a block mark."
+  [step]
+  (let [step (mapv code step)]
+    (vec
+     (mapcat (fn [i]
+               (let [line  (step i)
+                     value (some-> (re-matches #"\s+restore-keys:\s*(.*)" line) second str/trim)]
+                 (cond
+                   (nil? value)
+                   nil
+
+                   (or (str/blank? value) (re-matches #"[|>][+-]?" value))
+                   (->> (subvec step (inc i))
+                        (take-while #(or (str/blank? %) (> (indent %) (indent line))))
+                        (map str/trim)
+                        (remove str/blank?))
+
+                   :else
+                   [value])))
+             (range (count step))))))
+
+(defn- cache-steps
+  "Every step of a workflow that runs the cache action: the job it belongs to,
+   its key and its restore prefixes, all as written."
+  [^java.io.File file]
+  (for [{:keys [job lines]} (jobs-of file)
+        step                (steps-of lines)
+        :when               (some #(re-find #"\buses:\s+actions/cache[@/]" (code %)) step)]
+    {:where     (str (.getName file) ", job " job)
+     :cache-key (some #(second (re-matches #"\s+key:\s*(\S.*?)\s*" (code %))) step)
+     :prefixes  (restore-prefixes step)}))
+
+(deftest every-job-keeps-a-dependency-cache-of-its-own
+  (testing "a cache is written once, by the first job to finish, and is never
+            added to. Jobs that share a key therefore share that one job's
+            downloads: every other job fetches its own tooling again on each
+            run, and fails when a registry refuses it. So each job saves under
+            a key no other job uses, in any workflow, and looks for an earlier
+            cache only under the start of its own key."
+    (let [found  (mapcat cache-steps (workflow-files))
+          caches (filter :cache-key found)]
+      (is (seq found)
+          "there are cache steps to read — finding none means the search is broken, not that all is well")
+      (doseq [{:keys [where cache-key]} found]
+        (is (some? cache-key)
+            (str where ": the cache step's key must be on one line, as `key: …`")))
+      (doseq [[written sharers] (group-by (comp spaceless :cache-key) caches)
+              :let [jobs (distinct (map :where sharers))]]
+        (is (= 1 (count jobs))
+            (str "the key " written " is shared by " (str/join " and by " jobs))))
+      (doseq [{:keys [where cache-key prefixes]} caches
+              prefix prefixes]
+        (is (str/starts-with? (spaceless cache-key) (spaceless prefix))
+            (str where ": the restore prefix " prefix " is not the start of its own key " cache-key))
+        (doseq [other caches
+                :when (not= where (:where other))]
+          (is (not (str/starts-with? (spaceless (:cache-key other)) (spaceless prefix)))
+              (str where ": the restore prefix " prefix
+                   " would also find the cache of " (:where other))))))))
