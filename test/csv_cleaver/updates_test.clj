@@ -96,6 +96,29 @@
     (is (= {:status :error}
            (updates/check! "2.0.0" (fn [_] "<html>proxy login</html>"))))))
 
+(deftest a-check-that-dies-of-an-error-still-answers
+  (testing "R36: the Java runtime running out of memory or stack is an Error,
+            not an Exception. The check still gives its error status; without
+            it a check someone clicked would leave the window on \"checking\",
+            its button disabled"
+    (doseq [^Error error [(OutOfMemoryError. "Java heap space") (StackOverflowError.)]]
+      (testing (.getName (class error))
+        (let [result (updates/check! "2.0.0" (fn [_] (throw error)))]
+          (is (= {:status :error} result))
+          (testing "asked for: the window leaves checking and says the check failed"
+            (let [checking (:state (state/handle state/initial
+                                                 {:event/type ::state/update-check-clicked}))
+                  {:keys [state]} (state/handle checking
+                                                {:event/type ::state/update-checked
+                                                 :result result :quiet? false})]
+              (is (= {:status :checking} (:update checking)))
+              (is (= {:status :error} (:update state)))))
+          (testing "not asked for, at startup: it leaves no trace"
+            (let [{:keys [state]} (state/handle state/initial
+                                                {:event/type ::state/update-checked
+                                                 :result result :quiet? true})]
+              (is (nil? (:update state))))))))))
+
 ;; ── The window's side of the contract ───────────────────────────────────────
 
 (deftest clicking-check-shows-checking-and-asks-once

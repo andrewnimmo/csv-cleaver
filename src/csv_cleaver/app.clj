@@ -119,6 +119,17 @@
     (catch Throwable t
       (dispatch {:event/type ::state/split-failed :message (friendly-message t)}))))
 
+(defn inspect-worker
+  "The look at what is already in the output folder. Nobody asked for it, so
+   when it fails it says nothing (R36): no event is dispatched, the window goes
+   on showing nothing about the folder, as it does before the answer arrives,
+   and the check for files of the same name still runs when Split is pressed."
+  [dir dispatch]
+  (when-some [info (try (files/inspect-dir dir) (catch Throwable _ nil))]
+    (dispatch {:event/type ::state/out-dir-inspected
+               :dir        dir
+               :info       info})))
+
 ;; ── Effects ─────────────────────────────────────────────────────────────────
 
 (defmulti perform!
@@ -133,9 +144,7 @@
 
 (defmethod perform! :inspect-out-dir
   [[_ dir]]
-  (run-async! #(dispatch! {:event/type ::state/out-dir-inspected
-                           :dir        dir
-                           :info       (files/inspect-dir dir)})))
+  (run-async! #(inspect-worker dir dispatch!)))
 
 (defmethod perform! :check-collisions
   [[_ request]]
@@ -212,8 +221,8 @@
 (defmethod perform! :check-updates
   [[_ {:keys [quiet?]}]]
   ;; The check runs off the FX thread and reports back through the ordinary
-  ;; event route; updates/check! has already collapsed every possible failure
-  ;; to {:status :error}, so this callback cannot throw for network reasons.
+  ;; event route; updates/check! has already collapsed every possible failure,
+  ;; an Error included, to {:status :error}, so this callback always answers.
   (run-async! #(dispatch! {:event/type ::state/update-checked
                            :result     (updates/check!)
                            :quiet?     (boolean quiet?)})))

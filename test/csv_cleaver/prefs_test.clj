@@ -79,6 +79,21 @@
       (is (false? (prefs/save-prefs! (io/file wall "nope" "settings.edn")
                                      {:theme :dark}))))))
 
+(deftest a-save-that-dies-of-an-error-fails-quietly
+  (testing "R36: nobody asked for the settings to be saved. When the save dies
+            of an Error — the Java runtime out of memory or out of stack — it
+            says so the way it does for any other failure, by returning false,
+            and lets nothing out to end the thread it runs on"
+    (doseq [^Error error [(OutOfMemoryError. "Java heap space") (StackOverflowError.)]]
+      (testing (.getName (class error))
+        (tu/with-temp-dir [dir]
+          (let [file        (io/file dir "settings.edn")
+                ;; A folder whose name cannot be written down: the save turns
+                ;; the folder into text, and that is where it dies.
+                unwritable  (reify Object (toString [_] (throw error)))]
+            (is (false? (prefs/save-prefs! file {:output-base unwritable})))
+            (is (not (.exists file)) "and nothing was written")))))))
+
 (deftest creates-the-folder-it-needs
   (tu/with-temp-dir [dir]
     (let [file (io/file dir "nested" "deeper" "settings.edn")]

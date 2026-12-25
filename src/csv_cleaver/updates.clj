@@ -110,4 +110,7 @@
            {:status :up-to-date})
          {:status :error})
        {:status :error})
-     (catch Exception _ {:status :error}))))
+     ;; Throwable, not Exception: a check that dies of an Error (the Java
+     ;; runtime out of memory or stack) must still answer, or a check someone
+     ;; clicked leaves the window on "checking" (R36).
+     (catch Throwable _ {:status :error}))))
