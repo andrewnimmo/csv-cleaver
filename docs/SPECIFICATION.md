@@ -380,7 +380,9 @@ nothing.
 
 **R36.** Failures are reported in the user's language and in terms of what to do
 next. The operating system's own wording is used only where the failure is not
-one we recognise.
+one we recognise. This holds for every failure of background work, including the
+Java runtime running out of memory or stack: the operation ends with such a
+message, and the window never stays waiting.
 
 **R37.** The application follows the system's light or dark appearance by
 default, and continues to follow it while running.

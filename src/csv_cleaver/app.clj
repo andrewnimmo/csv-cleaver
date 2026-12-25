@@ -51,18 +51,24 @@
     (.start)))
 
 (defn friendly-message
-  "An exception as something the person using the application can act on, and
-   in their own language: a translation key where we recognise the failure, and
-   the system's own words only where we do not."
-  [^Exception e]
-  (or (:message (ex-data e))
-      (let [m (or (.getMessage e) "")]
-        (cond
-          (re-find #"(?i)permission denied|access is denied" m) {:key :problem/no-permission}
-          (re-find #"(?i)no space left|not enough space" m)     {:key :problem/disk-full}
-          (re-find #"(?i)no such file|cannot find" m)           {:key :problem/file-moved}
-          (seq m)                                               {:text m}
-          :else                                                 {:key :problem/generic}))))
+  "A failure as something the person using the application can act on, and in
+   their own language: a translation key where we recognise the failure, and
+   the system's own words only where we do not.
+
+   An `Error` — the Java runtime out of memory or out of stack — is never
+   reported in the runtime's words: \"Java heap space\" is English, and tells
+   nobody what to do next. It gets the generic message (R36)."
+  [^Throwable t]
+  (if (instance? Error t)
+    {:key :problem/generic}
+    (or (:message (ex-data t))
+        (let [m (or (.getMessage t) "")]
+          (cond
+            (re-find #"(?i)permission denied|access is denied" m) {:key :problem/no-permission}
+            (re-find #"(?i)no space left|not enough space" m)     {:key :problem/disk-full}
+            (re-find #"(?i)no such file|cannot find" m)           {:key :problem/file-moved}
+            (seq m)                                               {:text m}
+            :else                                                 {:key :problem/generic})))))
 
 ;; ── Workers ─────────────────────────────────────────────────────────────────
 ;;
@@ -70,6 +76,11 @@
 ;; hop lifted out. Each takes a `dispatch` function and reports through it, so a
 ;; test can pass one that records into a vector and check exactly what the
 ;; application would have been told — no threads, no display, no waiting.
+;;
+;; Each catches every Throwable, not only Exception. A file can make the Java
+;; runtime run out of memory or stack, and those are Errors: with `catch
+;; Exception` the thread died without a word and the window waited for ever
+;; (R36). The HTTP service's job thread has always caught Throwable.
 
 (defn scan-worker
   [{:keys [^File file delimiter scan-id]} dispatch]
@@ -81,9 +92,9 @@
                                                  :scan-id scan-id
                                                  :rows rows}))})]
       (dispatch {:event/type ::state/scan-succeeded :scan-id scan-id :survey survey}))
-    (catch Exception e
+    (catch Throwable t
       (dispatch {:event/type ::state/scan-failed :scan-id scan-id
-                 :message (friendly-message e)}))))
+                 :message (friendly-message t)}))))
 
 (defn collision-worker
   [request dispatch]
@@ -92,8 +103,8 @@
       (dispatch (if (seq existing)
                   {:event/type ::state/collisions-found :files existing}
                   {:event/type ::state/start-split})))
-    (catch Exception e
-      (dispatch {:event/type ::state/split-failed :message (friendly-message e)}))))
+    (catch Throwable t
+      (dispatch {:event/type ::state/split-failed :message (friendly-message t)}))))
 
 (defn split-worker
   [request cancelled? dispatch]
@@ -105,8 +116,8 @@
                                         (dispatch {:event/type ::state/split-progress
                                                    :progress progress}))))]
       (dispatch {:event/type ::state/split-succeeded :result result}))
-    (catch Exception e
-      (dispatch {:event/type ::state/split-failed :message (friendly-message e)}))))
+    (catch Throwable t
+      (dispatch {:event/type ::state/split-failed :message (friendly-message t)}))))
 
 ;; ── Effects ─────────────────────────────────────────────────────────────────
 

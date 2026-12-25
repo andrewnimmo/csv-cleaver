@@ -271,6 +271,48 @@
       (is (= [::state/split-failed] (types seen)))
       (is (= :problem/folder-create (:key (:message (last @seen))))))))
 
+(defn- dying-of
+  "Stand-in work that ends the way the Java runtime does when it runs out of
+   memory or stack: with an Error, which is not an Exception."
+  [^Error error]
+  (fn [& _] (throw error)))
+
+(deftest work-that-dies-of-an-error-still-ends-with-a-message
+  (testing "R36: every failure of background work, including the Java runtime
+            running out of memory or stack, ends the operation with a message
+            in the user's language — the generic one, never the runtime's own
+            words — and the window does not stay waiting"
+    (doseq [^Error error [(OutOfMemoryError. "Java heap space") (StackOverflowError.)]]
+      (testing (.getName (class error))
+        (testing "while the file is read"
+          (let [[seen dispatch] (capture)]
+            (with-redefs [scan/survey (dying-of error)]
+              (app/scan-worker {:file (File. "people.csv") :scan-id 7} dispatch))
+            (is (= [{:event/type ::state/scan-failed :scan-id 7
+                     :message {:key :problem/generic}}]
+                   @seen))
+            (let [s (state/apply-events (assoc state/initial :phase :scanning :scan-id 7)
+                                        @seen)]
+              (is (= :empty (:phase s)) "the scanning screen is left")
+              (is (= {:key :problem/generic} (:error s))))))
+        (testing "while the folder is checked for files of the same name"
+          (let [[seen dispatch] (capture)]
+            (with-redefs [split/collisions (dying-of error)]
+              (app/collision-worker {} dispatch))
+            (is (= [{:event/type ::state/split-failed :message {:key :problem/generic}}]
+                   @seen))
+            (is (= {:key :problem/generic}
+                   (:error (state/apply-events (assoc state/initial :phase :ready) @seen))))))
+        (testing "while the files are written"
+          (let [[seen dispatch] (capture)]
+            (with-redefs [split/execute! (dying-of error)]
+              (app/split-worker {} (constantly false) dispatch))
+            (is (= [{:event/type ::state/split-failed :message {:key :problem/generic}}]
+                   @seen))
+            (let [s (state/apply-events (assoc state/initial :phase :splitting) @seen)]
+              (is (= :ready (:phase s)) "the progress screen is left")
+              (is (= {:key :problem/generic} (:error s))))))))))
+
 ;; ── Opening in one language with settings saved in another ──────────────────
 
 (deftest remembered-numbers-open-in-whatever-language-the-window-opens-in
