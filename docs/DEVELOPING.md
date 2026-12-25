@@ -149,6 +149,7 @@ completed run dated today does.
 bb test          # everything
 bb test:fast     # skip the tests needing a JavaFX toolkit
 bb test-tr       # everything again, under the Turkish locale
+bb test-home     # everything again, in a scratch home: no test may write your settings
 bb locale-lint   # no default-locale text operations outside their two homes
 bb docs-check    # README.md and docs/*.md: structure, links, GitHub's renderer
 bb sec           # every alias's dependencies against GitHub's advisory database
@@ -195,6 +196,20 @@ without one it fails rather than report nothing. It runs in `bb check` and,
 unlike the audit, in CI on every pull request. A finding is answered by raising
 or pinning the dependency, not by loosening the scan.
 
+No test run may write the settings of whoever runs it. `bb test-home`
+(`dev/test_home.clj`) runs the whole suite in a Java process whose home is
+`target/test-home`, where a seeded settings file waits in each of the places
+R54 names, and fails when one of them has been rewritten or is gone afterwards.
+It exists because the harm it looks for is done as the test process ends, after
+every test has passed: a test that registered the application's real shutdown
+hook put the developer's own settings back to their starting values on every
+local run, from August to December 2026, under a green suite. A test that needs
+the hook takes it through `app/add-shutdown-hook!` and runs it against a
+stand-in; none registers it. The guard runs in `bb check`, before `bb test` and
+`bb test-tr`, which use your real home. It does not run in CI, and it has been
+run on macOS only. `bb test`, `bb test-tr`, `bb coverage` and `bb mutate`
+themselves still run in your real home.
+
 ### Writing a test that is worth having
 
 Cite a requirement from [SPECIFICATION.md](SPECIFICATION.md). A test that only
@@ -216,7 +231,9 @@ applies each deliberate defect in `dev/mutations.edn` — every one a fault this
 project has shipped or nearly shipped — runs the tests that claim to guard it,
 and puts the source back. A mutation nothing notices is reported and fails the
 task. It takes minutes rather than seconds, so it is not part of `bb check`; run
-it when you add a test, and add a mutation when you fix a bug.
+it when you add a test, and add a mutation when you fix a bug. A defect no test
+can see, because its harm is done as the test process ends, names a bb task to
+judge it instead (`:task`), and that task must fail.
 
 Two rules follow from what it has already found:
 

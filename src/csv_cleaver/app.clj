@@ -522,6 +522,14 @@
 
 (defonce ^:private shutdown-save-installed? (atom false))
 
+(def add-shutdown-hook!
+  "Handing a thread to the JVM to run as the process ends, behind a var for
+   the same reason as exit!: a test can take the hook and run it against a
+   stand-in. Registered for real in a test run, the session save fires after
+   the last test has passed and writes the settings of whoever ran the tests
+   (seen 2026-12-25)."
+  (fn [^Thread hook] (.addShutdownHook (Runtime/getRuntime) hook)))
+
 (defn install-shutdown-save!
   "Save the session however the process ends — our Quit, the window's close
    button, the Glass application menu's Quit that never touches JavaFX
@@ -529,13 +537,13 @@
    window in one JVM must not mean a second save."
   []
   (when (compare-and-set! shutdown-save-installed? false true)
-    (.addShutdownHook (Runtime/getRuntime)
-                      (Thread. ^Runnable
-                       (fn []
-                         (try
-                           (prefs/save-prefs! (session-settings @*state nil))
-                           (catch Throwable _ nil)))
-                               "csv-cleaver-session-save"))
+    (add-shutdown-hook!
+     (Thread. ^Runnable
+      (fn []
+        (try
+          (prefs/save-prefs! (session-settings @*state nil))
+          (catch Throwable _ nil)))
+              "csv-cleaver-session-save"))
     true))
 
 (defn install-native-about!
