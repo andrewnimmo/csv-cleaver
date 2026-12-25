@@ -42,7 +42,7 @@ from somewhere; these are the somewheres.
 | Where the input comes from | What an attacker controls | What could go wrong | What prevents it |
 |---|---|---|---|
 | The CSV file | Every byte, and the file name | Crash, hang, unbounded memory | Records stream one at a time; nothing accumulates. Hostile-input tests on every push. |
-| The output name pattern | A string the user types | Writing outside the chosen folder | `naming/template-problem` refuses `/`, `\`, `:`, `*`, `?`, `"`, `<`, `>`, `|`. Tested against traversal strings. |
+| The output name pattern | A string the user types | Writing outside the chosen folder | `naming/template-problem` refuses `/`, `\`, `:`, `*`, `?`, `"`, `<`, `>`, `\|`. Tested against traversal strings. |
 | The input file's name | Whoever named the file | Path traversal into output names | Output names derive from `File.getName`, which carries no directory part. Tested. |
 | Translation files | Anyone who can write to the languages folder | Code execution; misleading text | `clojure.edn/read-string` evaluates nothing and honours no reader tags. Files may only *replace* existing phrases, never introduce keys. Control characters and bidirectional overrides refused. See R44–R51. |
 | The settings file | Anyone who can write to it | Malformed data crashing startup | Parsed defensively; anything unreadable means defaults apply. |

@@ -16,7 +16,8 @@
  {:requires ([babashka.fs :as fs]
              [cheshire.core :as json]
              [clojure.pprint :as pprint]
-             [clojure.string :as str])
+             [clojure.string :as str]
+             [docs-check])
 
   :init
   (do
@@ -123,6 +124,16 @@
   {:doc  "Forbid default-locale text operations outside csv-cleaver.text and csv-cleaver.i18n. See dev/locale_lint.clj."
    :task (exec 'locale-lint/run)}
 
+  docs-check
+  {:doc  "Check README.md and docs/*.md: structure, links, and GitHub's own renderer (needs gh signed in). Options: --no-render, --self-test, or files. See dev/docs_check.clj."
+   ;; The root is the folder this file lives in, never the working directory:
+   ;; babashka.config names this file however bb was started. A pass returns
+   ;; quietly rather than exiting, so that `bb check` carries on to the tasks
+   ;; after it.
+   :task (let [root (str (fs/parent (fs/absolutize (System/getProperty "babashka.config"))))
+               code (docs-check/run root *command-line-args*)]
+           (when-not (zero? code) (System/exit code)))}
+
   test-tr
   {:doc  "The whole suite under the Turkish locale — the canonical adversary for anything that quietly reads the machine's locale."
    :task (clj "-J-Duser.language=tr" "-J-Duser.country=TR" "-M:test")}
@@ -204,8 +215,8 @@
    :task (load-file "dev/site.clj")}
 
   check
-  {:doc     "Everything CI runs: format, lint, locale lint, tests (plain and under tr_TR), vulnerabilities."
-   :depends [format:check lint locale-lint test test-tr audit]}
+  {:doc     "Everything CI runs: format, lint, locale lint, docs check, tests (plain and under tr_TR), vulnerabilities."
+   :depends [format:check lint locale-lint docs-check test test-tr audit]}
 
   clean
   {:doc  "Remove build output."
