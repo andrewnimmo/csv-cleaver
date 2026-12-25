@@ -502,3 +502,42 @@
               "without the guard the sequence deselects — the test is armed")
           (is (true? (build true))
               "with the scene filter the selected pill cannot be clicked off"))))))
+
+(deftest ^:fx the-platform-is-told-to-exit-only-after-the-window-has-closed
+  (testing "The window's close button. JavaFX answers a close request by hiding
+            the window once the application's own handler has had its say. Told
+            to exit from inside that handler, JavaFX hides the window after its
+            own shutdown and throws on its own thread (seen on the console on
+            2026-12-25). So the session is saved at once, while the window can
+            still be asked where it is (R57), and the platform is told to exit
+            only when the window is no longer showing"
+    (let [saved  (atom [])
+          exits  (atom [])
+          ^Stage stage @(fx/on-fx-thread
+                         (doto (Stage.)
+                           (.setScene (Scene. (javafx.scene.layout.StackPane.) 200.0 100.0))
+                           (.show)))]
+      (try
+        ;; Neither the settings file nor the toolkit is touched: both are
+        ;; stand-ins that note whether the window was still showing.
+        (with-redefs [app/save-session!  (fn [] (swap! saved conj (.isShowing stage)))
+                      app/exit-platform! (fn [] (swap! exits conj (.isShowing stage)))]
+          @(fx/on-fx-thread
+            (.setOnCloseRequest
+             stage
+             (reify javafx.event.EventHandler
+               (handle [_ _]
+                 (app/handle-event {:event/type ::view/close-requested}))))
+            (javafx.event.Event/fireEvent
+             stage
+             (javafx.stage.WindowEvent. stage javafx.stage.WindowEvent/WINDOW_CLOSE_REQUEST)))
+          ;; Whatever the handler left for later on the FX thread has run by
+          ;; the time a task queued after it returns.
+          @(fx/on-fx-thread nil))
+        (is (= [true] @saved)
+            "the session is saved once, while the window is still there")
+        (is (= [false] @exits)
+            "the platform is told to exit once, after the window has gone")
+        (is (false? @(fx/on-fx-thread (.isShowing stage)))
+            "and JavaFX did close the window")
+        (finally @(fx/on-fx-thread (.hide stage)))))))

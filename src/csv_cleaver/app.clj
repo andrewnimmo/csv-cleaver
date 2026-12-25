@@ -169,6 +169,12 @@
     (try (Platform/exit) (catch Throwable _ nil))
     (System/exit (int status))))
 
+(def exit-platform!
+  "Telling JavaFX to shut down, behind a var for the same reason as exit!: a
+   test can watch when it is asked without the toolkit, and the rest of the test
+   run, going with it."
+  (fn [] (Platform/exit)))
+
 (defn primary-stage
   "The application's window, or nil before it exists."
   ^Stage []
@@ -198,6 +204,16 @@
 (defn save-session!
   []
   (prefs/save-prefs! (session-settings)))
+
+(defn close-requested!
+  "The window's own close button. The session is saved at once, while the
+   window can still be asked where it is (R57). The platform is told to exit
+   only after JavaFX has finished closing the window: told from inside the close
+   request, JavaFX goes on to hide the window after its own shutdown and throws
+   IllegalStateException on its own thread (seen on the console, 2026-12-25)."
+  []
+  (save-session!)
+  (Platform/runLater (fn [] (exit-platform!))))
 
 (defmethod perform! :quit
   [_]
@@ -372,7 +388,7 @@
     (case (:event/type event)
       ::view/drag-over    (accept-drag! (:fx/event event))
       ::view/drag-dropped (complete-drop! (:fx/event event))
-      ::view/close-requested (do (save-session!) (Platform/exit))
+      ::view/close-requested (close-requested!)
 
       ;; Key transitions only matter for their modifier state; Alt is read here
       ;; because the pure layer cannot touch a KeyEvent.

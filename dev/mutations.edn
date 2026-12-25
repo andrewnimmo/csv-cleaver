@@ -626,4 +626,16 @@
   :file      ".github/workflows/ci.yml"
   :find      "restore-keys: ${{ runner.os }}-test-deps-"
   :replace   "restore-keys: ${{ runner.os }}-"
-  :namespace "csv-cleaver.workflows-test"}]
+  :namespace "csv-cleaver.workflows-test"}
+
+ {:label     "the platform is told to exit from inside the window's close request"
+  :file      "src/csv_cleaver/app.clj"
+  :find      "(Platform/runLater (fn [] (exit-platform!)))"
+  :replace   "(exit-platform!)"
+  :namespace "csv-cleaver.fx-smoke-test"}
+
+ {:label     "closing the window no longer saves the session"
+  :file      "src/csv_cleaver/app.clj"
+  :find      "(save-session!)\n  (Platform/runLater"
+  :replace   "(Platform/runLater"
+  :namespace "csv-cleaver.fx-smoke-test"}]
