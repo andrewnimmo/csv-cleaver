@@ -55,4 +55,6 @@
                         (update :output-base #(when % (str %))))]
        (spit file (pr-str (into {} (remove (comp nil? val) merged))))
        true)
-     (catch Exception _ false))))
+     ;; Throwable, not Exception: nobody asked for the save, so it fails
+     ;; without a message whatever it dies of (R36).
+     (catch Throwable _ false))))

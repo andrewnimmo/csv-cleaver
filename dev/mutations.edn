@@ -556,6 +556,30 @@
   :replace   ":git/tag \"main\""
   :namespace "csv-cleaver.sec-test"}
 
+ {:label     "the update check lets an Error through, and a clicked check stays on checking"
+  :file      "src/csv_cleaver/updates.clj"
+  :find      "(catch Throwable _ {:status :error})"
+  :replace   "(catch Exception _ {:status :error})"
+  :namespace "csv-cleaver.updates-test"}
+
+ {:label     "the look at the output folder lets an Error through"
+  :file      "src/csv_cleaver/app.clj"
+  :find      "(try (files/inspect-dir dir) (catch Throwable _ nil))"
+  :replace   "(try (files/inspect-dir dir) (catch Exception _ nil))"
+  :namespace "csv-cleaver.app-test"}
+
+ {:label     "the look at the output folder lets an ordinary failure through"
+  :file      "src/csv_cleaver/app.clj"
+  :find      "(try (files/inspect-dir dir) (catch Throwable _ nil))"
+  :replace   "(try (files/inspect-dir dir) (catch Error _ nil))"
+  :namespace "csv-cleaver.app-test"}
+
+ {:label     "the settings save lets an Error through"
+  :file      "src/csv_cleaver/prefs.clj"
+  :find      "(catch Throwable _ false)"
+  :replace   "(catch Exception _ false)"
+  :namespace "csv-cleaver.prefs-test"}
+
  {:label     "the scan worker lets an Error through, and the window scans for ever"
   :file      "src/csv_cleaver/app.clj"
   :find      "(catch Throwable t\n      (dispatch {:event/type ::state/scan-failed"

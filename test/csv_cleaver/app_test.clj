@@ -4,6 +4,7 @@
    [clojure.string :as str]
    [clojure.test :refer [deftest is testing use-fixtures]]
    [csv-cleaver.app :as app]
+   [csv-cleaver.files :as files]
    [csv-cleaver.i18n :as i18n]
    [csv-cleaver.prefs :as prefs]
    [csv-cleaver.scan :as scan]
@@ -312,6 +313,28 @@
             (let [s (state/apply-events (assoc state/initial :phase :splitting) @seen)]
               (is (= :ready (:phase s)) "the progress screen is left")
               (is (= {:key :problem/generic} (:error s))))))))))
+
+(deftest a-look-at-the-output-folder-that-fails-says-nothing
+  (testing "R36: nobody asked for the look at the output folder. When it fails,
+            of an Error or of anything else, it dispatches no event and lets
+            nothing out: the window goes on showing nothing about the folder,
+            as it does before the answer arrives"
+    (doseq [^Throwable failure [(OutOfMemoryError. "Java heap space")
+                                (StackOverflowError.)
+                                (SecurityException. "not allowed to look")]]
+      (testing (.getName (class failure))
+        (let [[seen dispatch] (capture)]
+          (with-redefs [files/inspect-dir (fn [& _] (throw failure))]
+            (app/inspect-worker (File. "out") dispatch))
+          (is (= [] @seen))))))
+  (testing "and a look that succeeds is reported, as it always was"
+    (tu/with-temp-dir [dir]
+      (let [[seen dispatch] (capture)]
+        (app/inspect-worker dir dispatch)
+        (is (= [{:event/type ::state/out-dir-inspected
+                 :dir        dir
+                 :info       {:exists? true :csv-count 0}}]
+               @seen))))))
 
 ;; ── Opening in one language with settings saved in another ──────────────────
 
