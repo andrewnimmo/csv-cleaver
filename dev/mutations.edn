@@ -554,4 +554,28 @@
   :file      "deps.edn"
   :find      ":git/tag \"v6.2.0\""
   :replace   ":git/tag \"main\""
-  :namespace "csv-cleaver.sec-test"}]
+  :namespace "csv-cleaver.sec-test"}
+
+ {:label     "the scan worker lets an Error through, and the window scans for ever"
+  :file      "src/csv_cleaver/app.clj"
+  :find      "(catch Throwable t\n      (dispatch {:event/type ::state/scan-failed"
+  :replace   "(catch Exception t\n      (dispatch {:event/type ::state/scan-failed"
+  :namespace "csv-cleaver.app-test"}
+
+ {:label     "the collision worker lets an Error through, and Split does nothing"
+  :file      "src/csv_cleaver/app.clj"
+  :find      "{:event/type ::state/start-split})))\n    (catch Throwable t"
+  :replace   "{:event/type ::state/start-split})))\n    (catch Exception t"
+  :namespace "csv-cleaver.app-test"}
+
+ {:label     "the split worker lets an Error through, and the progress screen stays"
+  :file      "src/csv_cleaver/app.clj"
+  :find      "::state/split-succeeded :result result}))\n    (catch Throwable t"
+  :replace   "::state/split-succeeded :result result}))\n    (catch Exception t"
+  :namespace "csv-cleaver.app-test"}
+
+ {:label     "an Error is reported in the Java runtime's own words"
+  :file      "src/csv_cleaver/app.clj"
+  :find      "(if (instance? Error t)"
+  :replace   "(if false"
+  :namespace "csv-cleaver.app-test"}]
