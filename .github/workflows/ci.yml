@@ -58,6 +58,16 @@ jobs:
       - name: Locale lint
         run: bb locale-lint
 
+      # README.md and docs/*.md: table structure, fences, headings, relative
+      # links, and GitHub's own renderer, asked through gh with this job's own
+      # token. One platform is enough: the documents and the renderer are the
+      # same from all three. See dev/docs_check.clj.
+      - name: Docs check
+        if: runner.os == 'Linux'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bb docs-check
+
       # JavaFX needs a display. Linux runners have none, so the smoke tests that
       # build real widgets run under a virtual one; macOS and Windows runners
       # have a desktop session already.

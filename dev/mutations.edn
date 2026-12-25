@@ -382,4 +382,74 @@
   :file      ".github/workflows/release.yml"
   :find      "softprops/action-gh-release@"
   :replace   "softprops/action-gh-release@v3 # "
-  :namespace "csv-cleaver.workflows-test"}]
+  :namespace "csv-cleaver.workflows-test"}
+
+ ;; The documentation lint (dev/docs_check.clj, `bb docs-check`). Each rule is
+ ;; switched off in turn: a lint whose rule can vanish unnoticed is the green
+ ;; check that let the ledger's table sit broken on GitHub.
+
+ {:label     "an unclosed code fence passes the docs check"
+  :file      "dev/docs_check.clj"
+  :find      "{:visible out :balanced? (even? fences)}"
+  :replace   "{:visible out :balanced? true}"
+  :namespace "csv-cleaver.docs-check-test"}
+
+ {:label     "a table row with the wrong number of cells passes the docs check"
+  :file      "dev/docs_check.clj"
+  :find      "(when (not= m n)"
+  :replace   "(when false"
+  :namespace "csv-cleaver.docs-check-test"}
+
+ {:label     "a table row cut off from its table passes the docs check"
+  :file      "dev/docs_check.clj"
+  :find      "(if (or (< (count rows) 2) (not (re-find separator (second rows))))"
+  :replace   "(if false"
+  :namespace "csv-cleaver.docs-check-test"}
+
+ {:label     "an unescaped pipe inside a code span passes the docs check"
+  :file      "dev/docs_check.clj"
+  :find      "(when (pos? cpj)"
+  :replace   "(when false"
+  :namespace "csv-cleaver.docs-check-test"}
+
+ {:label     "an escaped pipe inside a code span is counted as a cell break again"
+  :file      "dev/docs_check.clj"
+  :find      "(map #(count (re-seq #\"(?<!\\\\)\\|\" %)) (re-seq code-span s))"
+  :replace   "(map #(count (re-seq #\"\\|\" %)) (re-seq code-span s))"
+  :namespace "csv-cleaver.docs-check-test"}
+
+ {:label     "a heading that skips a level passes the docs check"
+  :file      "dev/docs_check.clj"
+  :find      "(when (and prev (> lvl (inc prev)))"
+  :replace   "(when false"
+  :namespace "csv-cleaver.docs-check-test"}
+
+ {:label     "a link to a file that is not there passes the docs check"
+  :file      "dev/docs_check.clj"
+  :find      "(when (and (seq t) (not (.exists (io/file base-dir t))))"
+  :replace   "(when false"
+  :namespace "csv-cleaver.docs-check-test"}
+
+ {:label     "a rendered paragraph that starts with a pipe passes the render check"
+  :file      "dev/docs_check.clj"
+  :find      "(re-find #\"<p>\\s*\\|\" html) (conj"
+  :replace   "false (conj"
+  :namespace "csv-cleaver.docs-check-test"}
+
+ {:label     "a rendered table count that differs from the source passes the render check"
+  :file      "dev/docs_check.clj"
+  :find      "(not= nt ntables) (conj"
+  :replace   "false (conj"
+  :namespace "csv-cleaver.docs-check-test"}
+
+ {:label     "a renderer that refuses counts as a pass"
+  :file      "dev/docs_check.clj"
+  :find      "(if-not (zero? exit)"
+  :replace   "(if false"
+  :namespace "csv-cleaver.docs-check-test"}
+
+ {:label     "the docs check exits clean when a document fails"
+  :file      "dev/docs_check.clj"
+  :find      "(if (pos? failed) 1 0)"
+  :replace   "0"
+  :namespace "csv-cleaver.docs-check-test"}]

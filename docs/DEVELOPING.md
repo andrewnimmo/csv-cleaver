@@ -150,6 +150,7 @@ bb test          # everything
 bb test:fast     # skip the tests needing a JavaFX toolkit
 bb test-tr       # everything again, under the Turkish locale
 bb locale-lint   # no default-locale text operations outside their two homes
+bb docs-check    # README.md and docs/*.md: structure, links, GitHub's renderer
 bb coverage      # report in target/coverage
 ```
 
@@ -174,6 +175,15 @@ folds and formats outside `csv-cleaver.text` and `csv-cleaver.i18n`, and
 locale that turns an unpinned case fold into a visible failure. Both run in CI,
 and the lint is also pinned clean by `text_test`, so reintroducing a raw call
 fails `bb test` itself.
+
+The documents are checked like the code. `bb docs-check` (`dev/docs_check.clj`)
+reads `README.md` and `docs/*.md` and fails on an unclosed code fence, a table
+row whose cell count differs from its header's, a row cut off from its table, a
+heading that skips a level, or a relative link that leads nowhere. It then
+sends each document to GitHub's own renderer and fails if a table did not come
+back as a table. It runs in `bb check` and in CI. The render needs `gh` signed
+in; `bb docs-check --no-render` checks the structure offline, and
+`bb docs-check --self-test` shows the lint catching one example of each fault.
 
 ### Writing a test that is worth having
 
