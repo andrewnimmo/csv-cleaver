@@ -45,7 +45,7 @@ the rest accordingly.
 | A Turkish machine keeps Italian: `--locale IT` and `--theme LIGHT` parse | TESTED | regressions force tr_TR around the call; mutations restoring the raw folds caught. Before the gate, both were live defects nothing exercised |
 | The whole suite passes under tr_TR | OBSERVED | `bb test-tr` green locally and on the Linux CI leg on every run since the gate merged |
 | The jackson-databind pin is load-bearing at 2.22.2 | TESTED | pin removed → `bb audit` refused the tree (all seven CVEs, exit 255); restored, bumped, scanned clean over 69 dependencies. Newest stable reitit (0.10.1) still resolves 2.21.1 |
-| The audit runs on the self-hosted runner and never for a fork PR | OBSERVED | push and scheduled runs green on the runner (first cron firing 2026-09-05); `audit.yml` has no `pull_request` trigger; fork-PR approval set to all outside collaborators |
+| The audit runs on the self-hosted runner and never for a fork PR | OBSERVED | push and scheduled runs green on the runner (first cron firing 2026-09-05); `audit.yml` has no `pull_request` trigger; fork-PR approval set to all outside collaborators. Nightly it was not, from 2026-11-08 to 2026-12-25 — see *The audit lapse* below |
 | JavaFX 26.0.2 renders every screen as 25.0.4 did | OBSERVED | 18 of 20 `bb shots` byte-identical across the bump; the done screen differs by ~1% sub-pixel rasterisation, deterministic (26-vs-26 control render 0.00%); suites green on all three CI platforms |
 | No button is narrower than its label needs | TESTED | layout invariant over five screens at the window's own size, in a shown window; mutation caught — after the test's first version was itself caught passing with the fix removed, and hardened with a deliberately deep fixture path |
 | Every registered mutation caught | OBSERVED | full `bb mutate` sweep on the release-2.2.0 tree, 2026-09-05: 58 of 59 caught, the 59th reported STALE — its anchor was the very fold the locale gate migrated, which is the stale check working — re-anchored and caught individually the same day |
@@ -103,6 +103,34 @@ the commit, not from wherever HEAD happens to be: `git tag -a v<x> <sha>`.
 | Headless/API modes never check | DERIVED | the check is wired only in `start-window!`, which headless runs never reach — the same structural guarantee the no-cljfx rule rests on |
 | The live endpoint answers as the tests assume | **user-verified, both paths** | up-to-date: the project manager pressed the button against the real endpoint, 2026-08-06. Update-available: an installed 2.0.0 found v2.1.0 the day it was published and its release-page link worked, 2026-08-07. Every status this feature can show has now been seen on real hardware |
 
+## The audit lapse — 2026-11-08 to 2026-12-25
+
+| Claim | Level | Evidence |
+|---|---|---|
+| The audit workflow is enabled again | OBSERVED | `gh workflow list --all` read `disabled_inactivity` for Audit on 2026-12-25, and `active` straight after `gh workflow enable audit.yml` |
+| The audit is clean on main as of 2026-12-25 | OBSERVED | run 51695056015 (started by hand, commit `ae34ce8`) and run 51759530462 (push, commit `83e5004`), both on the self-hosted runner: nvd-clojure 5.3.0 with dependency-check 12.2.2, `0 vulnerabilities detected`, `Scanned 69 dependencies.` The first fetched 99,403 NVD records to bring the runner's mirror up to date |
+| setup-clojure 13.7.0 serves the audit on the self-hosted runner | OBSERVED, short of the one thing it changes | run 51759530462 was its first run there: tools set up, `bb audit` and `bb outdated` ran. What 13.7.0 changes is which Babashka build it downloads on Linux, and no Babashka download appears in the log, so that path is not shown to have run |
+| setup-clojure 13.7.0 builds the installers | DERIVED | `release.yml` runs for a tag or by hand and has not run since the bump. CI's test jobs on Linux, macOS and Windows and the Pages build are green with it (runs 51759530482 and 51759530336); the next release is its first run there |
+| The schedule fires again | DERIVED | the workflow is active and its cron line is unchanged, but no scheduled run was on record when this was written. The first one makes this OBSERVED |
+
+What happened, because this ledger is where such things go. The last commit
+on main was dated 2026-09-05 and Dependabot's pull request arrived on
+2026-09-09. The audit's scheduled run of 2026-11-08 was its last: GitHub
+disables scheduled workflows in a public repository when it has seen no
+repository activity for 60 days, and the workflow's state read
+`disabled_inactivity`. A disabled workflow is not triggered at all, so for 47
+days nothing audited the dependencies, and the drift report — this project's
+watch for dependency-check 13 — was silent with it. Nothing failed, so
+nothing turned red. It was found on 2026-12-25, when the project was picked
+up again and its state was read by command before any work began. The
+workflow was re-enabled and run that day on the project manager's word, and
+the setup-clojure bump that had waited since September was merged after it.
+The first run after the lapse found nothing. The lesson is narrower than the
+ones above and just as general: **a check that has stopped reports no
+failures either.** Nothing watches for a recurrence yet — by GitHub's rule
+the schedule stops again after another 60 quiet days, and bringing it back is
+by hand (DEVELOPING.md, *The vulnerability audit needs a key*).
+
 ## To verify on the next build (PENDING-USER)
 
 1. ~~App menu ▸ About~~ — **verified by the project manager**.
@@ -159,6 +187,13 @@ The pattern is the same one as above — mechanism verified without the path —
 plus one refinement worth keeping: a pin, a URL, or a version written from
 memory is an assumption wearing a pin's clothes. Every such value now gets
 checked against the live source before it is committed.
+
+December added a third falsifier: time. This claim was true when it was
+written and stopped being true with no change to the repository.
+
+| Claim as stated | Falsified by | Root cause |
+|---|---|---|
+| "That workflow runs on the self-hosted runner, on pushes to main and nightly" (DEVELOPING.md) | the workflow list, 2026-12-25: Audit `disabled_inactivity`, last run 2026-11-08 | observed once, in September, and never read again; GitHub had disabled the schedule for inactivity. The level was right for the day it was written — OBSERVED carries a date, and a claim about something that recurs is only as fresh as its last look |
 
 Resolution note: the app-menu About found its real implementation afterwards —
 through the Objective-C runtime, verified by reading AppKit's own state — so
