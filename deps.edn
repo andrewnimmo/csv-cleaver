@@ -34,7 +34,13 @@
   ;; by eye. Checked 2026-09-05: the newest stable reitit is still 0.10.1,
   ;; which still resolves 2.21.1, and the unpinned tree still fails the audit
   ;; on all seven CVEs. The pin stays, and follows drift.
-  com.fasterxml.jackson.core/jackson-databind {:mvn/version "2.22.2"}
+  ;;
+  ;; 2026-12-25: 2.22.2 brings jackson-core 2.22.2, which carries
+  ;; GHSA-p6pp-m3f8-5c89 and GHSA-7hhh-6rmp-j9qf (both HIGH, both denial of
+  ;; service, both fixed in 2.22.3). Found by `bb sec` on its first run; the
+  ;; NVD audit reported neither. Raised to 2.22.4, the newest on the 2.22
+  ;; line, and checked with `bb sec` rather than by eye.
+  com.fasterxml.jackson.core/jackson-databind {:mvn/version "2.22.4"}
 
   io.github.mkpaz/atlantafx-base {:mvn/version "2.1.0"}
 
@@ -119,6 +125,19 @@
                   org.owasp/dependency-check-utils {:mvn/version "12.2.2"}
                   org.clojure/clojure     {:mvn/version "1.12.6"}}
    :main-opts    ["-m" "nvd.task.check" "nvd-config.edn"]}
+
+  ;; Known advisories in anything any alias pulls in. Asks GitHub's advisory
+  ;; database, a second source beside the NVD: on its first run here it
+  ;; found two advisories the audit above had not reported. Run with
+  ;; `bb sec`, which adds the options and the token.
+  ;; v6.2.0 was the latest release on 2026-12-25, and the SHA is the commit
+  ;; that tag names, read from the GitHub API that day. :replace-deps keeps
+  ;; the scanner off the application's classpath.
+  :clj-watson
+  {:replace-deps {io.github.clj-holmes/clj-watson
+                  {:git/tag "v6.2.0"
+                   :git/sha "c0dcdf323efb349baa9ec964298f725baccda73b"}}
+   :main-opts    ["-m" "clj-watson.cli"]}
 
   ;; Dependencies that have moved on. Being behind is not itself a
   ;; vulnerability, but it is how you come to be running one.
