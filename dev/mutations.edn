@@ -376,4 +376,10 @@
   :file      "dev/locale_lint.clj"
   :find      "   [#\"\\(format\\s\" \"use csv-cleaver.text/fmt (Locale/ROOT) — or csv-cleaver.i18n for anything a user reads\"]\n"
   :replace   ""
-  :namespace "csv-cleaver.text-test"}]
+  :namespace "csv-cleaver.text-test"}
+
+ {:label     "the release action goes back to a tag that upstream can move"
+  :file      ".github/workflows/release.yml"
+  :find      "softprops/action-gh-release@"
+  :replace   "softprops/action-gh-release@v3 # "
+  :namespace "csv-cleaver.workflows-test"}]
