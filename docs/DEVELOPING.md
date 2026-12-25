@@ -122,9 +122,24 @@ what tooling runs in — read the former and not the latter.
 
 For CI, add it as a repository secret named `NVD_API_KEY`;
 `.github/workflows/audit.yml` already passes it through. That workflow runs on
-the self-hosted runner, on pushes to main and nightly — never on pull
-requests, because the repository is public and a self-hosted runner must never
-execute a stranger's code.
+the self-hosted runner, on pushes to main and on a nightly schedule — never on
+pull requests, because the repository is public and a self-hosted runner must
+never execute a stranger's code.
+
+The schedule lasts only while the repository is busy. In a public repository
+GitHub [disables scheduled workflows](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows)
+when it has seen no repository activity for 60 days, and a disabled workflow
+is not triggered by anything until someone enables it again. It happened here:
+no audit ran from 2026-11-08 until 2026-12-25. This shows the state of every
+workflow, and a disabled one reads `disabled_inactivity`:
+
+```bash
+gh workflow list --all --repo andrewnimmo/csv-cleaver
+```
+
+Enable it again from the Actions page or with `gh workflow enable`, then start
+one run by hand and read its result. "Active" proves nothing by itself; a
+completed run dated today does.
 
 ---
 
