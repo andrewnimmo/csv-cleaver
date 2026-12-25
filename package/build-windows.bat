@@ -24,9 +24,11 @@ echo ==^> Building uberjar
 call clojure -T:build uber || exit /b 1
 
 echo ==^> Staging
-if exist "%DIST_DIR%" rmdir /s /q "%DIST_DIR%"
+REM Not dist: finished installers are kept there, earlier versions among them,
+REM and this script used to delete them all on every build. The folder is made
+REM if it is missing and otherwise left as it is.
 if exist "%STAGE_DIR%" rmdir /s /q "%STAGE_DIR%"
-mkdir "%DIST_DIR%"
+if not exist "%DIST_DIR%" mkdir "%DIST_DIR%"
 mkdir "%STAGE_DIR%"
 copy target\csv-cleaver-*.jar "%STAGE_DIR%\" >nul
 copy LICENSE "%STAGE_DIR%\" >nul

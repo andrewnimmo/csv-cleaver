@@ -18,6 +18,7 @@
              [clojure.pprint :as pprint]
              [clojure.string :as str]
              [docs-check]
+             [package-task]
              [sec]
              [test-home])
 
@@ -255,11 +256,13 @@
    :task (clj "-T:build" "uber")}
 
   package
-  {:doc  "Build a native installer for this machine's platform with jpackage."
+  {:doc  "Build a native installer for this machine's platform with jpackage, from any folder. Leaves the other files in dist alone. See dev/package_task.clj."
    ;; The script builds the uberjar itself; doing it here as well built it twice.
-   :task (shell (str "./package/build-" (case (System/getProperty "os.name")
-                                          ("Mac OS X" "macOS") "mac.sh"
-                                          "linux.sh")))}
+   ;; The root is the folder this file lives in, never the working directory:
+   ;; `bb --config <copy>/bb.edn package` builds that copy from anywhere.
+   :task (let [root (str (fs/parent (fs/absolutize (System/getProperty "babashka.config"))))
+               code (package-task/run root)]
+           (when-not (zero? code) (System/exit code)))}
 
   brand
   {:doc  "Change branding without editing code:

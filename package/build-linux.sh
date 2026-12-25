@@ -25,7 +25,10 @@ echo "==> Building uberjar"
 clojure -T:build uber
 
 echo "==> Staging"
-rm -rf "$DIST_DIR" "$STAGE_DIR" "$APP_DIR"
+# Not dist: finished installers are kept there, earlier versions among them,
+# and this script used to delete them all on every build. The folder is made
+# if it is missing and otherwise left as it is.
+rm -rf "$STAGE_DIR" "$APP_DIR"
 mkdir -p "$DIST_DIR" "$STAGE_DIR"
 cp target/csv-cleaver-*.jar "$STAGE_DIR/"
 cp LICENSE NOTICE THIRD-PARTY.md "$STAGE_DIR/"
