@@ -151,6 +151,7 @@ bb test:fast     # skip the tests needing a JavaFX toolkit
 bb test-tr       # everything again, under the Turkish locale
 bb locale-lint   # no default-locale text operations outside their two homes
 bb docs-check    # README.md and docs/*.md: structure, links, GitHub's renderer
+bb sec           # every alias's dependencies against GitHub's advisory database
 bb coverage      # report in target/coverage
 ```
 
@@ -184,6 +185,15 @@ sends each document to GitHub's own renderer and fails if a table did not come
 back as a table. It runs in `bb check` and in CI. The render needs `gh` signed
 in; `bb docs-check --no-render` checks the structure offline, and
 `bb docs-check --self-test` shows the lint catching one example of each fault.
+
+Dependencies are checked against two advisory sources, because neither has
+everything. `bb audit` asks the NVD (see *The vulnerability audit needs a key*).
+`bb sec` (`dev/sec.clj`) asks GitHub's advisory database, with clj-watson, about
+the dependencies of every alias in `deps.edn`, and fails on any finding. It
+takes its token from `GITHUB_TOKEN`, else from the GitHub CLI's login, and
+without one it fails rather than report nothing. It runs in `bb check` and,
+unlike the audit, in CI on every pull request. A finding is answered by raising
+or pinning the dependency, not by loosening the scan.
 
 ### Writing a test that is worth having
 

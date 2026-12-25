@@ -68,6 +68,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bb docs-check
 
+      # Every alias's dependencies against GitHub's advisory database
+      # (clj-watson), with this job's own token. A second source beside the
+      # NVD audit, and the only one of the two that runs on a pull request.
+      # See dev/sec.clj.
+      - name: Advisory scan
+        if: runner.os == 'Linux'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bb sec
+
       # JavaFX needs a display. Linux runners have none, so the smoke tests that
       # build real widgets run under a virtual one; macOS and Windows runners
       # have a desktop session already.

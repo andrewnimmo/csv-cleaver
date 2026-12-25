@@ -452,4 +452,106 @@
   :file      "dev/docs_check.clj"
   :find      "(if (pos? failed) 1 0)"
   :replace   "0"
-  :namespace "csv-cleaver.docs-check-test"}]
+  :namespace "csv-cleaver.docs-check-test"}
+
+ {:label     "the advisory scan no longer fails on a finding"
+  :file      "dev/sec.clj"
+  :find      "\"github-advisory\" \"-f\"]"
+  :replace   "\"github-advisory\"]"
+  :namespace "csv-cleaver.sec-test"}
+
+ {:label     "the advisory scan reads the default dependencies only, not every alias"
+  :file      "dev/sec.clj"
+  :find      "\"-a\" \"*\" \"-t\""
+  :replace   "\"-t\""
+  :namespace "csv-cleaver.sec-test"}
+
+ {:label     "the advisory scan asks a database other than GitHub's"
+  :file      "dev/sec.clj"
+  :find      "\"-t\" \"github-advisory\""
+  :replace   "\"-t\" \"dependency-check\""
+  :namespace "csv-cleaver.sec-test"}
+
+ {:label     "a scan that never ran, for want of a token, counts as a pass"
+  :file      "dev/sec.clj"
+  :find      "(def ^:private not-run 1)"
+  :replace   "(def ^:private not-run 0)"
+  :namespace "csv-cleaver.sec-test"}
+
+ {:label     "the advisory scan's exit status is dropped"
+  :file      "dev/sec.clj"
+  :find      "(runner root {\"GITHUB_TOKEN\" t} (scan-command \"deps.edn\"))"
+  :replace   "(do (runner root {\"GITHUB_TOKEN\" t} (scan-command \"deps.edn\")) 0)"
+  :namespace "csv-cleaver.sec-test"}
+
+ {:label     "the token is printed to the log"
+  :file      "dev/sec.clj"
+  :find      "token from \" source))"
+  :replace   "token from \" t))"
+  :namespace "csv-cleaver.sec-test"}
+
+ {:label     "the token is read from a variable CI does not set"
+  :file      "dev/sec.clj"
+  :find      "(get env \"GITHUB_TOKEN\")"
+  :replace   "(get env \"GH_TOKEN\")"
+  :namespace "csv-cleaver.sec-test"}
+
+ {:label     "the advisory scan runs in the working directory, not the root it was given"
+  :file      "dev/sec.clj"
+  :find      "(runner root "
+  :replace   "(runner \".\" "
+  :namespace "csv-cleaver.sec-test"}
+
+ {:label     "a blank token counts as a token"
+  :file      "dev/sec.clj"
+  :find      "(not-empty (str/trim (str s)))"
+  :replace   "(str s)"
+  :namespace "csv-cleaver.sec-test"}
+
+ {:label     "the gate no longer runs the advisory scan"
+  :file      "bb.edn"
+  :find      "docs-check sec test test-tr audit]"
+  :replace   "docs-check test test-tr audit]"
+  :namespace "csv-cleaver.sec-test"}
+
+ {:label     "the sec task drops the scan's exit status"
+  :file      "bb.edn"
+  :find      "code (sec/run root)]"
+  :replace   "code (do (sec/run root) 0)]"
+  :namespace "csv-cleaver.sec-test"}
+
+ {:label     "CI no longer runs the advisory scan"
+  :file      ".github/workflows/ci.yml"
+  :find      "run: bb sec"
+  :replace   "run: bb tasks"
+  :namespace "csv-cleaver.sec-test"}
+
+ {:label     "the CI step gives the scanner no token"
+  :file      ".github/workflows/ci.yml"
+  :find      "GITHUB_TOKEN: ${{ github.token }}"
+  :replace   "GH_TOKEN: ${{ github.token }}"
+  :namespace "csv-cleaver.sec-test"}
+
+ {:label     "the advisory scan leaves the Linux leg and runs on every platform"
+  :file      ".github/workflows/ci.yml"
+  :find      "      - name: Advisory scan\n        if: runner.os == 'Linux'\n"
+  :replace   "      - name: Advisory scan\n"
+  :namespace "csv-cleaver.sec-test"}
+
+ {:label     "CI no longer runs on pull requests, so the scan does not either"
+  :file      ".github/workflows/ci.yml"
+  :find      "  pull_request:\n"
+  :replace   ""
+  :namespace "csv-cleaver.sec-test"}
+
+ {:label     "the scanner is named by a short SHA"
+  :file      "deps.edn"
+  :find      ":git/sha \"c0dcdf323efb349baa9ec964298f725baccda73b\""
+  :replace   ":git/sha \"c0dcdf323efb\""
+  :namespace "csv-cleaver.sec-test"}
+
+ {:label     "the scanner is named by a branch, not a release tag"
+  :file      "deps.edn"
+  :find      ":git/tag \"v6.2.0\""
+  :replace   ":git/tag \"main\""
+  :namespace "csv-cleaver.sec-test"}]

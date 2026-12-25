@@ -17,7 +17,8 @@
              [cheshire.core :as json]
              [clojure.pprint :as pprint]
              [clojure.string :as str]
-             [docs-check])
+             [docs-check]
+             [sec])
 
   :init
   (do
@@ -134,6 +135,15 @@
                code (docs-check/run root *command-line-args*)]
            (when-not (zero? code) (System/exit code)))}
 
+  sec
+  {:doc  "Check every alias's dependencies against GitHub's advisory database (clj-watson). Uses GITHUB_TOKEN, else the GitHub CLI's login. See dev/sec.clj."
+   ;; The root is the folder this file lives in, never the working directory.
+   ;; A clean scan returns quietly rather than exiting, so that `bb check`
+   ;; carries on to the tasks after it.
+   :task (let [root (str (fs/parent (fs/absolutize (System/getProperty "babashka.config"))))
+               code (sec/run root)]
+           (when-not (zero? code) (System/exit code)))}
+
   test-tr
   {:doc  "The whole suite under the Turkish locale — the canonical adversary for anything that quietly reads the machine's locale."
    :task (clj "-J-Duser.language=tr" "-J-Duser.country=TR" "-M:test")}
@@ -215,8 +225,8 @@
    :task (load-file "dev/site.clj")}
 
   check
-  {:doc     "Everything CI runs: format, lint, locale lint, docs check, tests (plain and under tr_TR), vulnerabilities."
-   :depends [format:check lint locale-lint docs-check test test-tr audit]}
+  {:doc     "Everything CI runs: format, lint, locale lint, docs check, advisory scan, tests (plain and under tr_TR), vulnerabilities."
+   :depends [format:check lint locale-lint docs-check sec test test-tr audit]}
 
   clean
   {:doc  "Remove build output."
