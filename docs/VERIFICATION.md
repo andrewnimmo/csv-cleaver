@@ -113,6 +113,7 @@ the commit, not from wherever HEAD happens to be: `git tag -a v<x> <sha>`.
 | Every job of the release run is green on its first attempt | OBSERVED | run 51906038532, read after it ended: the Linux, Windows, macOS Apple Silicon and macOS Intel builds and the publish job each ended in success, and no step failed |
 | The release workflow builds the installers with its actions pinned by commit SHA, with setup-clojure 13.7.0, and with build scripts that leave `dist` alone | OBSERVED | this run is the first of `release.yml` since each of those changes; every build script ended `==> Done` and uploaded its installers |
 | The packaged macOS applications start and hold the locale data | OBSERVED | each macOS job printed `Locale data is in the runtime` and the `It starts` line above. A local build of the release commit on macOS (arm64), made before the tag in a scratch clone, printed the same line, and `hdiutil verify` reports its image VALID. Not shown: that the Linux and Windows installers start, since their build scripts do not start the packaged application; no published installer had been downloaded, installed or opened when this was written. Nothing is signed |
+| The published Apple Silicon dmg installs and runs on a real Mac, and an installed 2.2.0 offers the update | **user-verified** | verified by the project manager on real hardware and reported in those terms, 2026-12-28. Not named in that report, so still open: that the About screen reads 2.2.1 (a3beb3e). Nothing of the kind is on record for the Linux and Windows installers of this release |
 
 ## The update check — commit `5ff3e90`
 
@@ -167,10 +168,11 @@ by hand (DEVELOPING.md, *The vulnerability audit needs a key*).
    the project manager**, 2026-09-05, before the release was tagged: the
    first artefact on the JavaFX 26 toolkit, smoke-tested from the branch
    build of the release commit's tree.
-8. The 2.2.1 Apple Silicon dmg from the release page installs and runs on a
-   real Mac, and its About screen reads 2.2.1 (a3beb3e); an installed 2.2.0
-   offers the update. Nothing of the kind is on record yet for the Linux
-   and Windows installers of this release.
+8. ~~The 2.2.1 Apple Silicon dmg from the release page installs and runs on a real Mac; an installed 2.2.0 offers the update~~ —
+   **verified by the project manager**, 2026-12-28. Still open: that its
+   About screen reads 2.2.1 (a3beb3e), which the report did not name.
+   Nothing of the kind is on record yet for the Linux and Windows
+   installers of this release.
 
 ## Falsification record
 
