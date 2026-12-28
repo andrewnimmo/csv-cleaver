@@ -103,6 +103,17 @@ assumption wearing a pin's clothes — gains a sibling: **a tag created in a
 stale checkout is a release of whatever that checkout last saw.** Tag from
 the commit, not from wherever HEAD happens to be: `git tag -a v<x> <sha>`.
 
+## Release v2.2.1 — run 51906038532, commit `a3beb3e`
+
+| Claim | Level | Evidence |
+|---|---|---|
+| The AppImage, the deb, the Apple Silicon dmg, the Intel dmg, the msi and SHA256SUMS are published | OBSERVED | asset list read back from the GitHub API after publish, every file in state `uploaded`; the release is not a draft, and the latest-release address the update check reads answers `v2.2.1` |
+| Every published installer carries the digest SHA256SUMS gives for it | OBSERVED | SHA256SUMS was fetched after publish: its own SHA-256 equals the digest the GitHub API reports for it, and the hash on each of its lines equals the digest the API reports for the published file of that name. The sums write the macOS and Windows names with a space where the published names have a dot, and the lines were matched to the files by that rule. The comparison script was first tried on hand-set fixtures and on a copy with its comparison broken, which failed. Not shown: no installer was downloaded and hashed again, as one was for each earlier release |
+| The published artefacts are built from the release commit | OBSERVED | the tag `v2.2.1` is annotated, was created at `a3beb3e` by the commit's full SHA and was pushed by the project manager; the tag on GitHub resolves to that commit, the run's head commit is the same, and each macOS job printed `It starts: CSV Cleaver 2.2.1 (a3beb3e)` |
+| Every job of the release run is green on its first attempt | OBSERVED | run 51906038532, read after it ended: the Linux, Windows, macOS Apple Silicon and macOS Intel builds and the publish job each ended in success, and no step failed |
+| The release workflow builds the installers with its actions pinned by commit SHA, with setup-clojure 13.7.0, and with build scripts that leave `dist` alone | OBSERVED | this run is the first of `release.yml` since each of those changes; every build script ended `==> Done` and uploaded its installers |
+| The packaged macOS applications start and hold the locale data | OBSERVED | each macOS job printed `Locale data is in the runtime` and the `It starts` line above. A local build of the release commit on macOS (arm64), made before the tag in a scratch clone, printed the same line, and `hdiutil verify` reports its image VALID. Not shown: that the Linux and Windows installers start, since their build scripts do not start the packaged application; no published installer had been downloaded, installed or opened when this was written. Nothing is signed |
+
 ## The update check — commit `5ff3e90`
 
 | Claim | Level | Evidence |
@@ -118,7 +129,7 @@ the commit, not from wherever HEAD happens to be: `git tag -a v<x> <sha>`.
 | The audit workflow is enabled again | OBSERVED | `gh workflow list --all` read `disabled_inactivity` for Audit on 2026-12-25, and `active` straight after `gh workflow enable audit.yml` |
 | The audit is clean on main as of 2026-12-25 | OBSERVED | run 51695056015 (started by hand, commit `ae34ce8`) and run 51759530462 (push, commit `83e5004`), both on the self-hosted runner: nvd-clojure 5.3.0 with dependency-check 12.2.2, `0 vulnerabilities detected`, `Scanned 69 dependencies.` The first fetched 99,403 NVD records to bring the runner's mirror up to date |
 | setup-clojure 13.7.0 serves the audit on the self-hosted runner | OBSERVED, short of the one thing it changes | run 51759530462 was its first run there: tools set up, `bb audit` and `bb outdated` ran. What 13.7.0 changes is which Babashka build it downloads on Linux, and no Babashka download appears in the log, so that path is not shown to have run |
-| setup-clojure 13.7.0 builds the installers | DERIVED | `release.yml` runs for a tag or by hand and has not run since the bump. CI's test jobs on Linux, macOS and Windows and the Pages build are green with it (runs 51759530482 and 51759530336); the next release is its first run there |
+| setup-clojure 13.7.0 builds the installers | OBSERVED | release run 51906038532 for `v2.2.1`, on 2026-12-26, was its first run in `release.yml`, and every build job ended in success (see *Release v2.2.1* above). Until then this row read DERIVED: CI's test jobs on Linux, macOS and Windows and the Pages build were green with it (runs 51759530482 and 51759530336) |
 | The schedule fires again | DERIVED | the workflow is active and its cron line is unchanged, but no scheduled run was on record when this was written. The first one makes this OBSERVED |
 
 What happened, because this ledger is where such things go. The last commit
@@ -156,6 +167,10 @@ by hand (DEVELOPING.md, *The vulnerability audit needs a key*).
    the project manager**, 2026-09-05, before the release was tagged: the
    first artefact on the JavaFX 26 toolkit, smoke-tested from the branch
    build of the release commit's tree.
+8. The 2.2.1 Apple Silicon dmg from the release page installs and runs on a
+   real Mac, and its About screen reads 2.2.1 (a3beb3e); an installed 2.2.0
+   offers the update. Nothing of the kind is on record yet for the Linux
+   and Windows installers of this release.
 
 ## Falsification record
 
